@@ -6,30 +6,68 @@
 
 # anime-db-bot
 
-[![Python](https://img.shields.io/badge/Python-3.11--3.14-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Telegram](https://img.shields.io/badge/Telegram-Bot-26A5E4?logo=telegram&logoColor=white)](https://core.telegram.org/bots/api)
 [![CI](https://github.com/anime-db-project/anime-db-bot/actions/workflows/ci.yml/badge.svg)](https://github.com/anime-db-project/anime-db-bot/actions/workflows/ci.yml)
+[![Releases](https://github.com/anime-db-project/anime-db-bot/actions/workflows/release.yml/badge.svg)](https://github.com/anime-db-project/anime-db-bot/releases)
+[![Python](https://img.shields.io/badge/Python-3.11--3.14-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-D22128.svg)](../LICENSE)
 
-Bot de Telegram para buscar anime en bases independientes y reunir fichas, episodios, personajes, personal de producción y obras relacionadas en una sola interfaz.
+Bot de Telegram para explorar anime y servicio REST/GraphQL independiente. Combina fuentes externas manteniendo la procedencia y las correspondencias ambiguas visibles.
 
-## El ecosistema en cifras
+<a id="database-overview"></a>
 
-El bot pertenece a una familia de bases de anime utilizables por separado. Las cifras reflejan su alcance, no garantizan metadatos completos ni intervalos para todas las obras.
+## Resumen del ecosistema
+
+Valores de las versiones del **3 de diciembre de 2026**: [Mapping DB](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.12.03.63) y [Timestamp DB](https://github.com/anime-db-project/anime-timestamp-db/releases/tag/v2026.12.03.48). Son estadísticas de **dos bases autónomas**, no el número de títulos del bot ni una garantía de cobertura.
 
 | Indicador | Valor |
 | --- | ---: |
-| Identidades estables en Mapping DB | **34,851** (≈35k) |
-| Espacios de IDs externos | **55** |
-| Correspondencias aceptadas | **1,225,741** |
-| Episodios normalizados en Timestamp DB | **57,623** |
-| Intervalos normalizados en Timestamp DB | **214,241** |
+| Grupos de ID AMDB (no títulos únicos) | **35,017** |
+| Espacios de ID de Mapping DB | **72** |
+| Relaciones de ID aceptadas | **1,352,664** |
+| Títulos AMDB de Timestamp DB | **4,821** |
+| Episodios normalizados | **61,425** |
+| Intervalos asociados | **273,535** |
 
-Instantáneas verificadas del **5 de noviembre de 2026**: [Mapping DB](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.11.05.24) y [Timestamp DB](https://github.com/anime-db-project/anime-timestamp-db/releases/tag/v2026.11.05.8). **Unos 35.000 títulos** corresponde a 34.851 identidades AMDB. Consulte el `manifest.json` de cada publicación para cifras recientes.
+<a id="start-here"></a>
 
-Las dos SQLite también pueden usarse fuera de Telegram: una web o biblioteca puede resolver IDs MAL/AniList con Mapping DB y, opcionalmente, consultar los intervalos de Timestamp DB. Los ejemplos Python, SQL y exportaciones están en ambos repositorios. **El bot utiliza Mapping DB, pero todavía no integra Timestamp DB automáticamente.**
+**Primeros pasos.** Descarga los [ejecutables](https://github.com/anime-db-project/anime-db-bot/releases/latest), utiliza [Docker](https://github.com/anime-db-project/anime-db-bot/pkgs/container/anime-db-bot) o integra la [API REST/GraphQL](../docs/api.md). El bot utiliza Mapping DB, pero **Timestamp DB no es una dependencia obligatoria**.
 
-**[Anime Mapping DB](https://github.com/anime-db-project/anime-mapping-db)** · **[Anime Timestamp DB](https://github.com/anime-db-project/anime-timestamp-db)**
+<a id="contents"></a>
+
+<details>
+<summary><strong>Índice y navegación</strong></summary>
+
+Los datos principales siempre están visibles; abre solo los apartados que necesites.
+
+- [Resumen del ecosistema](#database-overview)
+- **Usar el proyecto**
+  - [Funciones](#section-01)
+  - [Búsqueda y navegación](#section-02)
+  - [Fuentes de datos](#section-03)
+  - [Capacidades por fuente](#section-04)
+  - [Identidad y agregación](#section-05)
+  - [Inicio rápido](#section-06)
+  - [Despliegue y operación](#section-07)
+  - [Uso](#section-08)
+- **Modelo de datos y operaciones**
+  - [Comandos de Telegram](#section-09)
+  - [Configuración](#section-10)
+  - [Referencia de configuración](#section-11)
+  - [Datos locales y mantenimiento](#section-12)
+  - [Episodios, OP/ED e intervalos](#section-13)
+  - [Operación y diagnóstico](#section-14)
+  - [Arquitectura y resiliencia](#section-15)
+  - [Desarrollo y seguridad](#section-16)
+  - [Documentación](#section-17)
+- **Referencia avanzada**
+  - [Licencia y atribuciones](#section-18)
+
+</details>
+
+**Guías y referencia técnica.** Las instrucciones principales están abiertas; la referencia extensa se puede desplegar.
+
+<a id="section-01"></a>
 
 ## Funciones
 
@@ -40,6 +78,8 @@ Las dos SQLite también pueden usarse fuera de Telegram: una web o biblioteca pu
 - Preferencias persistentes, moderación, límites por fuente y perfiles de proxy y User-Agent.
 - Interfaz en siete idiomas, respetando los idiomas del contenido original.
 
+<a id="section-02"></a>
+
 ## Búsqueda y navegación
 
 `/anime` recibe títulos o IDs explícitos de proveedores. Primero muestra resultados paginados y luego una ficha detallada. Reconoce nombres y alias de distintas escrituras, pero una consulta por ID nunca une títulos solo por similitud textual.
@@ -48,7 +88,10 @@ La búsqueda inversa acepta imágenes de Telegram o URLs públicas. Los proveedo
 
 La ficha principal contiene información normalizada. Personal, actores de voz, personajes, imágenes, estadísticas detalladas, sinopsis, tráilers, títulos relacionados, recomendaciones y episodios se cargan al abrirlos. Temporadas y especiales solo se muestran cuando la fuente aporta dicha estructura.
 
-## Fuentes de datos
+<a id="section-03"></a>
+
+<details>
+<summary><strong>Fuentes de datos</strong></summary>
 
 Los metadatos provienen de MyAnimeList (con Jikan como complemento), AniList, Shikimori, Kitsu, AniDB (registro de cliente opcional) y AniSearch. Otros servicios aportan funciones concretas.
 
@@ -61,7 +104,12 @@ Los metadatos provienen de MyAnimeList (con Jikan como complemento), AniList, Sh
 
 [Anime Mapping DB](https://github.com/anime-db-project/anime-mapping-db) proporciona las correspondencias entre IDs de servicios. El proveedor de intervalos SkipDB está desactivado; enumerar una fuente no garantiza datos para todos los títulos o episodios.
 
-## Capacidades por fuente
+</details>
+
+<a id="section-04"></a>
+
+<details>
+<summary><strong>Capacidades por fuente</strong></summary>
 
 | Fuente | Búsqueda | Metadatos | Equipo | Personajes | Episodios | Relaciones | Recomendaciones |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -74,7 +122,12 @@ Los metadatos provienen de MyAnimeList (con Jikan como complemento), AniList, Sh
 
 AniSearch aporta información localizada y voces de doblaje a títulos confirmados, sin realizar la búsqueda normal por nombre. AnimeThemes añade OP/ED a los episodios. SkipDB está actualmente inactivo como proveedor runtime.
 
-## Identidad y agregación
+</details>
+
+<a id="section-05"></a>
+
+<details>
+<summary><strong>Identidad y agregación</strong></summary>
 
 Ningún catálogo externo se considera autoridad universal. Los IDs de MAL, AniList, Shikimori, Kitsu, AniDB y AniSearch se relacionan solo con pruebas confirmadas. Un número igual, un título similar o una franquicia compartida no bastan.
 
@@ -87,6 +140,10 @@ Telegram /anime → Search → Confirmed IDs → Aggregated metadata
                                   ↓
                Anime card → lazy source-specific sections
 ```
+
+</details>
+
+<a id="section-06"></a>
 
 ## Inicio rápido
 
@@ -102,6 +159,8 @@ python3 scripts/project.py run
 ```
 
 En Windows, utilice `py -3 scripts\project.py` en lugar de `python3 scripts/project.py`. Para ejecutarlo en segundo plano, use `python3 scripts/project.py start` (también admite `status`, `restart`, `stop`); Linux ofrece `./start.sh`.
+
+<a id="section-07"></a>
 
 ## Despliegue y operación
 
@@ -119,6 +178,8 @@ python3 scripts/project.py restart
 python3 scripts/project.py stop
 ```
 
+<a id="section-08"></a>
+
 ## Uso
 
 `/anime` permite elegir una fuente o buscar por título. Una imagen adjunta a `/anime` o su URL pública activa la búsqueda inversa cuando haya un proveedor disponible. `/settings` cambia preferencias y `/cancel` cancela la entrada.
@@ -132,6 +193,8 @@ python3 scripts/project.py stop
 /ping
 /cancel
 ```
+
+<a id="section-09"></a>
 
 ## Comandos de Telegram
 
@@ -148,6 +211,8 @@ python3 scripts/project.py stop
 | `/mapping_overrides`, `/mapping_history [limit]` | Consultar excepciones e historial |
 | `/mapping_set`, `/mapping_delete`, `/mapping_confirm`, `/mapping_cancel` | Preparar, confirmar o cancelar cambios |
 
+<a id="section-10"></a>
+
 ## Configuración
 
 Se requiere `BOT_TOKEN`. Las demás credenciales son opcionales: `MAL_CLIENT_ID` amplía MyAnimeList y `ANIDB_CLIENT` activa AniDB. La búsqueda de imágenes admite modo invitado. Los perfiles de proxy y User-Agent están en `.proxies.d/` y `.user-agents.d/`.
@@ -160,7 +225,10 @@ Se requiere `BOT_TOKEN`. Las demás credenciales son opcionales: `MAL_CLIENT_ID`
 
 El bot descarga y verifica las versiones de **Anime Mapping DB**, consultando `mappings.db` directamente. No genera correspondencias ni depende de **Anime Timestamp DB**.
 
-## Referencia de configuración
+<a id="section-11"></a>
+
+<details>
+<summary><strong>Referencia de configuración</strong></summary>
 
 Las plantillas generan `.env.d/` sin sobrescribir valores. Solo se leen archivos de nombres previstos. Las variables de entorno del proceso tienen prioridad y los duplicados entre archivos impiden el inicio. Nunca guarde secretos en Git.
 
@@ -193,7 +261,12 @@ url = "socks5://127.0.0.1:1080"
 
 Las variables y nombres admitidos se definen en `.env.example.d/`, `.proxies.example.d/` y `.user-agents.example.d/`.
 
-## Datos locales y mantenimiento
+</details>
+
+<a id="section-12"></a>
+
+<details>
+<summary><strong>Datos locales y mantenimiento</strong></summary>
 
 El actualizador valida `mappings.db.zst` y sus hashes, reemplaza la base local de forma atómica y conserva las excepciones administrativas auditadas. El bot no requiere la base de evidencia para funcionar.
 
@@ -210,13 +283,23 @@ El índice local de IMDb contiene únicamente valoraciones de títulos verificad
 
 Preferencias, usuarios conocidos, moderación y determinadas cuotas se guardan en SQLite. Los registros diarios se organizan en `logs/YYYY.MM.DD/` como `bot.log`, `users.log`, `api.log` y `errors.log`; el iniciador añade `logs/launcher.log`.
 
-## Episodios, OP/ED e intervalos
+</details>
+
+<a id="section-13"></a>
+
+<details>
+<summary><strong>Episodios, OP/ED e intervalos</strong></summary>
 
 Las listas de episodios y los intervalos son capacidades independientes. Elegir un proveedor de episodios no determina cuál ofrece los tiempos: cada uno maneja IDs y ámbitos propios. Si no se demuestra la correspondencia, se prefiere ausencia de datos a un episodio equivocado.
 
 AnimeThemes complementa los episodios con nombres OP/ED, canciones, artistas y enlaces a vídeo. Las fuentes de intervalos pueden ofrecer aperturas, cierres y resúmenes; los tiempos pueden diferir por numeración o edición. Un resultado de una fuente no representa un consenso general.
 
-## Operación y diagnóstico
+</details>
+
+<a id="section-14"></a>
+
+<details>
+<summary><strong>Operación y diagnóstico</strong></summary>
 
 Si no aparece un título, compruebe el origen de la respuesta y las correspondencias confirmadas. Una clave opcional ausente o error individual no debería detener toda la búsqueda. `/status` muestra las estadísticas y `/source_health` los circuit breakers.
 
@@ -228,7 +311,12 @@ python3 scripts/project.py check
 python3 scripts/project.py mappings --status
 ```
 
-## Arquitectura y resiliencia
+</details>
+
+<a id="section-15"></a>
+
+<details>
+<summary><strong>Arquitectura y resiliencia</strong></summary>
 
 Búsqueda, identidad, adaptadores, agregación, traducción, persistencia e interfaz Telegram son módulos separados. Timeouts, reintentos, límites y circuit breakers aíslan fallos de proveedores.
 
@@ -244,7 +332,12 @@ jikan_service/    optional local MAL supplement
 tests/            automated regression tests
 ```
 
-## Desarrollo y seguridad
+</details>
+
+<a id="section-16"></a>
+
+<details>
+<summary><strong>Desarrollo y seguridad</strong></summary>
 
 Las contribuciones deben mantener la prudencia en las relaciones de ID y evitar llamadas innecesarias en la ficha inicial. Ejecute las pruebas antes de un PR. Informe vulnerabilidades por el canal de seguridad sin publicar secretos.
 
@@ -255,11 +348,17 @@ python3 scripts/project.py check
 
 [Contributing](../CONTRIBUTING.md) · [Security](../SECURITY.md) · [Code of Conduct](../CODE_OF_CONDUCT.md)
 
+</details>
+
+<a id="section-17"></a>
+
 ## Documentación
 
 - [CONTRIBUTING.md](../CONTRIBUTING.md) · [SECURITY.md](../SECURITY.md) · [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md)
 - [Application architecture](../docs/app-context.md) · [Localization](../localization/README.md)
 - [Anime Mapping DB](https://github.com/anime-db-project/anime-mapping-db)
+
+<a id="section-18"></a>
 
 ## Licencia y atribuciones
 

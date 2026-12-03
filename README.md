@@ -6,30 +6,74 @@
 
 # anime-db-bot
 
-[![Python](https://img.shields.io/badge/Python-3.11--3.14-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Telegram](https://img.shields.io/badge/Telegram-Bot-26A5E4?logo=telegram&logoColor=white)](https://core.telegram.org/bots/api)
 [![CI](https://github.com/anime-db-project/anime-db-bot/actions/workflows/ci.yml/badge.svg)](https://github.com/anime-db-project/anime-db-bot/actions/workflows/ci.yml)
+[![Releases](https://github.com/anime-db-project/anime-db-bot/actions/workflows/release.yml/badge.svg)](https://github.com/anime-db-project/anime-db-bot/releases)
+[![Python](https://img.shields.io/badge/Python-3.11--3.14-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-D22128.svg)](LICENSE)
 
-A Telegram bot for searching anime, combining metadata from independent databases, and exploring titles, episodes, characters, staff, and related works in one interface.
+Run a Telegram anime discovery bot or its standalone REST/GraphQL service. Metadata is gathered from independently maintained providers; identity conflicts and source boundaries remain visible.
 
-## Project ecosystem in numbers
+<a id="database-overview"></a>
 
-The bot belongs to a family of independently usable anime databases. These numbers illustrate the reach of the underlying projects, **not** a guarantee that all titles have complete metadata or skip timestamps.
+## Ecosystem snapshot
+
+Verified releases dated **3 December 2026**: [Mapping DB](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.12.03.63) and [Timestamp DB](https://github.com/anime-db-project/anime-timestamp-db/releases/tag/v2026.12.03.48). The figures describe two **independent** databases; they are not the bot's own catalogue counts and do not imply complete coverage.
 
 | Metric | Value |
 | --- | ---: |
-| Stable anime title identities in Anime Mapping DB | **34,851** (≈35k) |
-| External identifier namespaces | **55** |
-| Accepted cross-ID mapping edges | **1,225,741** |
-| Normalized episodes in Anime Timestamp DB | **57,623** |
-| Normalized skip intervals in Anime Timestamp DB | **214,241** |
+| Indexed AMDB identity groups (not unique anime) | **35,017** |
+| Mapping provider ID namespaces | **72** |
+| Accepted provider-ID edges | **1,352,664** |
+| Timestamp DB titles with AMDB IDs | **4,821** |
+| Normalized episodes | **61,425** |
+| Mapped interval observations | **273,535** |
 
-Verified snapshots from **5 November 2026**: [Mapping DB release](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.11.05.24) and [Timestamp DB release](https://github.com/anime-db-project/anime-timestamp-db/releases/tag/v2026.11.05.8). The rounded **≈35,000 anime titles** corresponds to 34,851 stable AMDB identities in the reference snapshot. Check each project's latest `manifest.json` for updated values.
+<a id="start-here"></a>
 
-You can use the two SQLite databases outside Telegram: a website or library tool can translate an anime's MAL/AniList ID through **Anime Mapping DB**, then optionally look up episode intervals through **Anime Timestamp DB**. Python resolvers, read-only SQL and portable export examples are documented in each database repository. **anime-db-bot currently consumes Mapping DB, but does not depend on or automatically integrate Timestamp DB.**
+**Start here.** Download the [latest native binaries](https://github.com/anime-db-project/anime-db-bot/releases/latest), run the [Docker image](https://github.com/anime-db-project/anime-db-bot/pkgs/container/anime-db-bot), or work directly with the [API documentation](docs/api.md). The bot uses Mapping DB but **does not require Timestamp DB**.
 
-**[Anime Mapping DB](https://github.com/anime-db-project/anime-mapping-db)** · **[Anime Timestamp DB](https://github.com/anime-db-project/anime-timestamp-db)**
+<a id="contents"></a>
+
+<details>
+<summary><strong>Contents and navigation</strong></summary>
+
+The overview remains visible; select a topic to expand its details.
+
+- [Ecosystem snapshot](#database-overview)
+- **Using the project**
+  - [Features](#section-01)
+  - [Search and navigation](#section-02)
+  - [Data sources](#section-03)
+  - [Provider capabilities](#section-04)
+  - [Identity and data aggregation](#section-05)
+  - [Quick start](#section-06)
+  - [Ready-to-run releases and GHCR](#section-07)
+  - [Local operator console (native and Docker)](#section-08)
+  - [REST v1 and GraphQL API](#section-09)
+- **Architecture, data and operations**
+  - [Deployment and operation](#section-10)
+  - [Lifecycle and recovery policy](#section-11)
+  - [Usage](#section-12)
+  - [Telegram commands](#section-13)
+  - [Wikipedia article reader](#section-14)
+  - [Administrator configuration in Telegram](#section-15)
+  - [Configuration](#section-16)
+  - [Configuration reference](#section-17)
+  - [Local data and maintenance](#section-18)
+- **Additional technical references**
+  - [Episode data, OP/ED and skip intervals](#section-19)
+  - [Operations and diagnostics](#section-20)
+  - [Architecture and reliability](#section-21)
+  - [Development and security](#section-22)
+  - [Documentation](#section-23)
+  - [License and attribution](#section-24)
+
+</details>
+
+**Reference and usage guides.** The most useful sections are open. Larger inventories and advanced references can be expanded as needed.
+
+<a id="section-01"></a>
 
 ## Features
 
@@ -40,6 +84,8 @@ You can use the two SQLite databases outside Telegram: a website or library tool
 - Use persistent user preferences, moderation tools, per-source rate limits, proxies, and User-Agent profiles.
 - Choose among seven interface languages; source text is displayed in the languages upstream provides.
 
+<a id="section-02"></a>
+
 ## Search and navigation
 
 The `/anime` workflow accepts a title or an explicit provider ID. Search candidates are paginated before a detailed card is opened. Results use names and aliases from different writing systems, but exact external-ID lookups never rely on a title-only match.
@@ -48,7 +94,10 @@ Image recognition accepts a Telegram image or public image URL. Available provid
 
 The main card presents normalized title information. More expensive sections—characters, staff, voice cast, screenshots, detailed ratings, descriptions, trailers, related titles, recommendations, and episodes—are loaded on demand. Episode views can include seasons/cours/specials when the underlying source provides that structure.
 
-## Data sources
+<a id="section-03"></a>
+
+<details>
+<summary><strong>Data sources</strong></summary>
 
 The bot uses MyAnimeList (with Jikan as an optional supplement), AniList, Shikimori, Kitsu, AniDB (optional client registration), and AniSearch for anime metadata. Additional services serve narrowly scoped features rather than acting as interchangeable metadata databases.
 
@@ -61,7 +110,12 @@ The bot uses MyAnimeList (with Jikan as an optional supplement), AniList, Shikim
 
 [Anime Mapping DB](https://github.com/anime-db-project/anime-mapping-db) provides cross-database ID mappings. SkipDB's timestamp provider is present but currently dormant; a source listed here does not imply that all titles or episodes have data.
 
-## Provider capabilities
+</details>
+
+<a id="section-04"></a>
+
+<details>
+<summary><strong>Provider capabilities</strong></summary>
 
 | Source | Title search | Metadata | People | Characters | Episodes | Relations | Recommendations |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -74,7 +128,12 @@ The bot uses MyAnimeList (with Jikan as an optional supplement), AniList, Shikim
 
 AniSearch enriches confirmed titles with localized metadata and voice credits but does not participate in ordinary title search. AnimeThemes enriches episodes with OP/ED metadata rather than creating anime identities. SkipDB remains an inactive runtime timestamp provider, not a promise of skip coverage.
 
-## Identity and data aggregation
+</details>
+
+<a id="section-05"></a>
+
+<details>
+<summary><strong>Identity and data aggregation</strong></summary>
 
 The project does not assign authority to a single anime catalog. MAL, AniList, Shikimori, Kitsu, AniDB and AniSearch identities remain distinct until confirmed mappings associate them. A matching number, similar title or franchise membership is not sufficient proof.
 
@@ -87,6 +146,10 @@ Telegram /anime → Search → Confirmed IDs → Aggregated metadata
                                   ↓
                Anime card → lazy source-specific sections
 ```
+
+</details>
+
+<a id="section-06"></a>
 
 ## Quick start
 
@@ -102,6 +165,8 @@ python3 scripts/project.py run
 ```
 
 Windows: use `py -3 scripts\project.py` instead of `python3 scripts/project.py`. Background operation uses `python3 scripts/project.py start` (`status`, `restart`, `stop` are also supported); Linux deployments may use `./start.sh`.
+
+<a id="section-07"></a>
 
 ## Ready-to-run releases and GHCR
 
@@ -119,6 +184,8 @@ variables, CLI flags, startup output and deployment examples.
 
 **[Download a release](https://github.com/anime-db-project/anime-db-bot/releases)** ·
 **[GHCR image](https://github.com/anime-db-project/anime-db-bot/pkgs/container/anime-db-bot)**
+
+<a id="section-08"></a>
 
 ## Local operator console (native and Docker)
 
@@ -149,6 +216,8 @@ separate console processes; secrets are not exported.
 See **[Operator console documentation](docs/operator-console.md)** for every
 command, flags, confirmation rules, JSON output and Docker examples.
 
+<a id="section-09"></a>
+
 ## REST v1 and GraphQL API
 
 The optional authenticated HTTP API exposes the same anime discovery,
@@ -177,6 +246,8 @@ Long-running index/mapping operations return background job IDs.
 See [HTTP API documentation](docs/api.md) for all operations, authentication,
 CORS, GraphQL examples, resource limits, and Docker instructions.
 
+<a id="section-10"></a>
+
 ## Deployment and operation
 
 The cross-platform launcher manages virtual environments, checks, foreground/background execution and process status. For Linux, `start.sh` provides the existing tmux-based deployment path. Windows has `start.ps1`/`start.cmd`; macOS also includes `start.command`.
@@ -192,6 +263,8 @@ python3 scripts/project.py status
 python3 scripts/project.py restart
 python3 scripts/project.py stop
 ```
+
+<a id="section-11"></a>
 
 ## Lifecycle and recovery policy
 
@@ -218,6 +291,8 @@ exponential backoff prevent hot crash loops. See
 [configuration reference](docs/configuration.md#process-lifecycle-and-automatic-recovery)
 for policy semantics.
 
+<a id="section-12"></a>
+
 ## Usage
 
 Use `/anime` to choose a search source or enter a title. An image attached to `/anime` or a public image URL activates image search when a backend is available. `/settings` changes preferences; `/cancel` ends pending input.
@@ -231,6 +306,8 @@ Use `/anime` to choose a search source or enter a title. An image attached to `/
 /ping
 /cancel
 ```
+
+<a id="section-13"></a>
 
 ## Telegram commands
 
@@ -247,7 +324,10 @@ The interactive `/anime` command is the entry point for ordinary searches. Admin
 | `/mapping_overrides`, `/mapping_history [limit]` | Inspect overrides and mapping audit history |
 | `/mapping_set`, `/mapping_delete`, `/mapping_confirm`, `/mapping_cancel` | Stage mapping decisions, then confirm or cancel |
 
-## Wikipedia article reader
+<a id="section-14"></a>
+
+<details>
+<summary><strong>Wikipedia article reader</strong></summary>
 
 An anime card now includes a separate **Wikipedia** inline button directly
 above Related and Recommendations. It is independent of anime aggregation:
@@ -265,7 +345,12 @@ In the Recommendations screen, the card-opening action is now **Details**
 
 [Wikipedia integration and safety details](docs/wikipedia.md).
 
-## Administrator configuration in Telegram
+</details>
+
+<a id="section-15"></a>
+
+<details>
+<summary><strong>Administrator configuration in Telegram</strong></summary>
 
 Authorized Telegram administrators can open **/settings → Bot configuration
 (ENV)** in a **private chat**, or send `/admin_config` (alias:
@@ -286,7 +371,12 @@ Release archives are published together with **SHA256SUMS.txt** and
 **manifest.json** containing artifact SHA-256 hashes, sizes, source commit and
 platform identifiers. The workflow validates both before publication.
 
-## Configuration
+</details>
+
+<a id="section-16"></a>
+
+<details>
+<summary><strong>Configuration</strong></summary>
 
 `BOT_TOKEN` is required. Add provider credentials only for the services you intend to enable; `MAL_CLIENT_ID` improves MyAnimeList coverage and `ANIDB_CLIENT` enables AniDB. Optional reverse-image API keys are not required for guest operation. Proxy and User-Agent profiles are configured under `.proxies.d/` and `.user-agents.d/`.
 
@@ -298,7 +388,12 @@ platform identifiers. The workflow validates both before publication.
 
 The bot downloads and verifies release artifacts from **Anime Mapping DB**. It consumes `mappings.db` directly and does not build mapping datasets or automatically incorporate **Anime Timestamp DB**.
 
-## Configuration reference
+</details>
+
+<a id="section-17"></a>
+
+<details>
+<summary><strong>Configuration reference</strong></summary>
 
 Configuration templates are copied into `.env.d/` without overwriting existing settings. Only the predefined env filenames are loaded. Process environment values take precedence; duplicate project-file keys cause startup failure. Keep credentials and private profiles out of Git.
 
@@ -331,7 +426,12 @@ url = "socks5://127.0.0.1:1080"
 
 The reference templates under `.env.example.d/`, `.proxies.example.d/`, and `.user-agents.example.d/` define available settings and profile filenames.
 
-## Local data and maintenance
+</details>
+
+<a id="section-18"></a>
+
+<details>
+<summary><strong>Local data and maintenance</strong></summary>
 
 The mapping updater downloads a versioned `mappings.db.zst`, verifies checksums and replaces the local database atomically while preserving audited overrides. The bot reads the compact runtime database; it never downloads the mapping evidence DB for normal operation.
 
@@ -348,13 +448,23 @@ The optional local IMDb index keeps only ratings tied to accepted anime-native i
 
 User preferences, known-user data, moderation state and certain local quotas are persisted in SQLite. Daily logs are grouped under `logs/YYYY.MM.DD/` as `bot.log`, `users.log`, `api.log` and `errors.log`. The background launcher also writes `logs/launcher.log`.
 
-## Episode data, OP/ED and skip intervals
+</details>
+
+<a id="section-19"></a>
+
+<details>
+<summary><strong>Episode data, OP/ED and skip intervals</strong></summary>
 
 Episode listings and skip timestamps are separate capabilities. The selected episode-list provider does not determine which timestamp service can be used: each provider keeps its own source IDs and scope. When no trusted match exists, the bot should display the absence of data rather than borrow an unrelated episode.
 
 AnimeThemes adds opening/ending names, songs, artists and available video links to the relevant episode view. Timestamp services can identify intervals such as OP, ED and recap; their reported ranges may differ because source numbering and video editions differ. A label describing one source does not mean all sources confirm that interval.
 
-## Operations and diagnostics
+</details>
+
+<a id="section-20"></a>
+
+<details>
+<summary><strong>Operations and diagnostics</strong></summary>
 
 Before troubleshooting a missing title, confirm which source responded and whether the cross-ID mapping exists. An API timeout or missing optional key should affect its own provider, not the entire search flow. Use `/status` for rolling runtime statistics and `/source_health` for circuit-breaker state.
 
@@ -366,7 +476,12 @@ python3 scripts/project.py check
 python3 scripts/project.py mappings --status
 ```
 
-## Architecture and reliability
+</details>
+
+<a id="section-21"></a>
+
+<details>
+<summary><strong>Architecture and reliability</strong></summary>
 
 Search, identity resolution, source clients, aggregation, localization, persistence and Telegram presentation are separated. Source-level timeouts, retry policies, rate limits and circuit breakers reduce the impact of individual provider failures.
 
@@ -382,7 +497,12 @@ jikan_service/    optional local MAL supplement
 tests/            automated regression tests
 ```
 
-## Development and security
+</details>
+
+<a id="section-22"></a>
+
+<details>
+<summary><strong>Development and security</strong></summary>
 
 Contributions should preserve conservative identity matching and avoid adding network calls to the initial card without justification. Use the supported Python versions and run the project checks before opening a pull request. Report vulnerabilities privately through the security guidance; never post tokens in issues.
 
@@ -393,11 +513,17 @@ python3 scripts/project.py check
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md)
 
+</details>
+
+<a id="section-23"></a>
+
 ## Documentation
 
 - [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 - [Application architecture](docs/app-context.md) · [Localization](localization/README.md)
 - [Anime Mapping DB](https://github.com/anime-db-project/anime-mapping-db)
+
+<a id="section-24"></a>
 
 ## License and attribution
 
@@ -409,4 +535,3 @@ Source code is available under Apache-2.0. Third-party services and datasets ret
 mutable user records are supported without changing the SQLite default.
 Configuration, safe migration and optional local Docker services:
 [docs/backends.md](docs/backends.md).
-

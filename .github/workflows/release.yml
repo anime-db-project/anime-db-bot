@@ -310,47 +310,13 @@ jobs:
           python scripts/release_manifest.py --directory release --verify
           test -s release/SHA256SUMS.txt
           test -s release/manifest.json
-      - name: Describe release contents
+      - name: Render concise release notes from checked manifest
         shell: bash
-        env:
-          TAG: ${{ needs.prepare.outputs.tag }}
-          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          cat > release-notes.md <<EOF
-          # anime-db-bot $TAG
-
-          **Production artifacts**, not source-only or placeholder releases:
-          - Portable Windows x64 executable (ZIP, direct double-click or CLI).
-          - Portable Linux x64 and arm64 executables (TAR.GZ, CLI or supported file manager).
-          - Portable macOS Intel and Apple Silicon executables (TAR.GZ, Run.command opens Terminal).
-          - Multi-architecture Docker image: \`ghcr.io/anime-db-project/anime-db-bot:$VERSION\` and \`:latest\` (amd64/arm64).
-          - Companion Jikan image: ghcr.io/anime-db-project/anime-db-bot-jikan:$VERSION and :latest (amd64/arm64).
-          - SHA256SUMS.txt and manifest.json with verified SHA-256, sizes, platform, source SHA and release metadata.
-
-          Binary commands: \`run\`, \`start\`, \`stop\`, \`restart\`, \`status\`, \`init\`, \`check\`, \`doctor\`; pass \`--help\` for flags.
-          Default launch uses an interactive foreground console; \`start\` runs in the background.
-          The first launch creates configuration templates; set \`BOT_TOKEN\` to enable Telegram polling.
-          - New: REST /api/v1 with OpenAPI 3.1 and GraphQL /graphql for anime, identity, media, user operations and maintenance.
-          - New: API-only mode for native binaries and Docker, or API_ENABLED=true alongside Telegram polling.
-          - Secure keys, HTTP Basic/loopback auth, CORS, quotas and read/admin privileges.
-          - Bounded asynchronous mapping and index jobs with status queries.
-          - Source-native unmerged REST/GraphQL APIs: separate search, IDs, voice actors, people, episodes, timestamps, relationships and image searches.
-          - Independent per-provider results (or all sources), verified source-ID mapping only, and lightweight versus full person manifests.
-          - Original provider JSON/XML via /api/v1/raw/wire or GraphQL rawWire, while preserving upstream quota and circuit protections.
-          - Refined Wikipedia reader: language from global bot settings, uncluttered article selection, continuous Wikipedia prose, safe inline links, and source-verified Japanese writing.
-          - Cross-chapter previous/next buttons; within-chapter pagination only at actual rich/standard Telegram message limits.
-          - Wikipedia clean/raw mode remains an independent persistent user preference and stays outside the anime aggregator.
-          - Recommendations now use the localized Details button (Подробнее).
-          - Wikipedia articles never enter the anime aggregator; no Wikidata/mappings updates.
-          - Documentation: https://github.com/anime-db-project/anime-db-bot/blob/main/docs/wikipedia.md
-          - API documentation: https://github.com/anime-db-project/anime-db-bot/blob/main/docs/api.md
-          Data, runtime cache and secrets remain outside bundled libraries.
-          The published executables are unsigned/not notarized; macOS Gatekeeper may require approval.
-
-          Docker example: \`docker run -d --name anime-db-bot --restart unless-stopped -e BOT_TOKEN=<token> -v anime-db-bot-data:/data ghcr.io/anime-db-project/anime-db-bot:$VERSION\`.
-
-          Review [runtime setup](https://github.com/anime-db-project/anime-db-bot/blob/main/docs/releases.md) and [configuration](https://github.com/anime-db-project/anime-db-bot/blob/main/docs/configuration.md).
-          EOF
+          python scripts/render_release_notes.py \
+            --manifest release/manifest.json \
+            --output release-notes.md
+          cat release-notes.md >> "$GITHUB_STEP_SUMMARY"
       - name: Verify release metadata immediately before publishing
         shell: bash
         run: python scripts/release_manifest.py --directory release --verify
